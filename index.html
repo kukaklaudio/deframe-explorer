@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deframe API Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a0a;--card:#1a1a1a;--card2:#141414;--border:#2a2a2a;--accent:#00d4aa;--accent2:#00b894;--text:#e0e0e0;--text2:#888;--get:#00d4aa;--post:#4a9eff;--error:#ff4757;--warn:#ffa502}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+input,select,textarea,button{font-family:inherit;font-size:14px}
+input,select,textarea{background:var(--card2);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:6px;width:100%;outline:none;transition:border .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+textarea{font-family:'JetBrains Mono',monospace;font-size:13px;resize:vertical;min-height:80px}
+button{cursor:pointer;border:none;border-radius:6px;padding:8px 16px;font-weight:600;transition:all .2s}
+.btn-primary{background:var(--accent);color:#0a0a0a}
+.btn-primary:hover{background:var(--accent2)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-secondary{background:var(--border);color:var(--text)}
+.btn-secondary:hover{background:#333}
+.btn-small{padding:4px 10px;font-size:12px}
+
+/* Header */
+header{background:var(--card);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;font-weight:700;color:var(--accent);white-space:nowrap}
+header h1 span{color:var(--text2);font-weight:400;font-size:14px;margin-left:6px}
+.api-key-wrap{display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:1;min-width:0}
+.api-key-wrap label{font-size:12px;color:var(--text2);white-space:nowrap}
+.api-key-wrap input{width:280px;font-size:12px;font-family:'JetBrains Mono',monospace}
+
+/* Tabs */
+.tabs{display:flex;gap:2px;padding:0 24px;background:var(--card);border-bottom:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tab{padding:10px 16px;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;display:flex;align-items:center;gap:6px}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.method-badge{font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px;font-family:'JetBrains Mono',monospace}
+.method-badge.get{background:rgba(0,212,170,.15);color:var(--get)}
+.method-badge.post{background:rgba(74,158,255,.15);color:var(--post)}
+
+/* Main */
+main{max-width:1400px;margin:0 auto;padding:24px}
+.panel{display:none}
+.panel.active{display:block}
+
+/* Form */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group.full{grid-column:1/-1}
+.form-group label{font-size:12px;color:var(--text2);font-weight:500}
+.form-group label .opt{color:var(--text2);font-weight:400;font-style:italic}
+
+/* URL Preview */
+.url-preview{background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text2);margin:16px 0;word-break:break-all;display:flex;align-items:center;gap:8px}
+.url-preview .method{font-weight:700}
+.url-preview .method.get{color:var(--get)}
+.url-preview .method.post{color:var(--post)}
+.url-preview .url{color:var(--text)}
+
+/* Actions */
+.actions{display:flex;gap:8px;margin:16px 0;align-items:center}
+
+/* Response */
+.response-wrap{background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:16px}
+.response-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--card2)}
+.response-header span{font-size:12px;font-weight:600;color:var(--text2)}
+.status-badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px}
+.status-badge.ok{background:rgba(0,212,170,.15);color:var(--get)}
+.status-badge.err{background:rgba(255,71,87,.15);color:var(--error)}
+.response-body{padding:14px;max-height:500px;overflow:auto;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.response-body::-webkit-scrollbar{width:6px}
+.response-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* JSON Syntax */
+.json-key{color:#ff79c6}
+.json-str{color:#f1fa8c}
+.json-num{color:#bd93f9}
+.json-bool{color:#ffb86c}
+.json-null{color:#6272a4}
+
+/* Loading */
+.loader{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Table */
+.data-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+.data-table th{text-align:left;padding:8px 12px;background:var(--card2);color:var(--text2);font-weight:600;font-size:12px;border-bottom:1px solid var(--border);position:sticky;top:0}
+.data-table td{padding:8px 12px;border-bottom:1px solid var(--border)}
+.data-table tr:hover td{background:rgba(0,212,170,.05)}
+.data-table tr{cursor:pointer}
+.table-wrap{max-height:400px;overflow:auto;border:1px solid var(--border);border-radius:8px}
+.pagination{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:var(--text2)}
+
+/* History sidebar */
+.layout{display:flex;gap:24px}
+.layout-main{flex:1;min-width:0}
+.layout-side{width:280px;flex-shrink:0}
+.history-panel{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px;max-height:600px;overflow:auto}
+.history-panel h3{font-size:13px;color:var(--text2);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.history-item{padding:8px;border-radius:6px;cursor:pointer;transition:background .2s;margin-bottom:4px;font-size:12px}
+.history-item:hover{background:var(--card2)}
+.history-item .hi-method{font-weight:700;font-family:'JetBrains Mono',monospace;font-size:10px}
+.history-item .hi-url{color:var(--text2);font-family:'JetBrains Mono',monospace;display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-item .hi-time{color:#555;font-size:10px;margin-top:2px}
+
+/* Section title */
+.section-title{font-size:15px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+
+/* Responsive */
+@media(max-width:900px){
+  .layout{flex-direction:column}
+  .layout-side{width:100%}
+  .form-grid{grid-template-columns:1fr}
+  .api-key-wrap input{width:180px}
+  header{padding:12px 16px}
+  main{padding:16px}
+}
+@media(max-width:600px){
+  .tabs{padding:0 12px}
+  .tab{padding:8px 10px;font-size:12px}
+  header h1 span{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⬡ Deframe<span>API Explorer</span></h1>
+  <div class="api-key-wrap">
+    <label>API Key:</label>
+    <input type="password" id="apiKey" value="c3e2f9cfbef94e028e8cff818dace4d1" onfocus="this.type='text'" onblur="this.type='password'">
+  </div>
+</header>
+
+<div class="tabs" id="tabs">
+  <div class="tab active" data-tab="yield"><span class="method-badge get">GET</span>/yield</div>
+  <div class="tab" data-tab="strategies"><span class="method-badge get">GET</span>/strategies</div>
+  <div class="tab" data-tab="strategy"><span class="method-badge get">GET</span>/strategies/:id</div>
+  <div class="tab" data-tab="bytecode"><span class="method-badge get">GET</span>/bytecode</div>
+  <div class="tab" data-tab="wallets"><span class="method-badge get">GET</span>/wallets</div>
+  <div class="tab" data-tab="quote"><span class="method-badge get">GET</span>/swap/quote</div>
+  <div class="tab" data-tab="swapBytecode"><span class="method-badge post">POST</span>/swap/bytecode</div>
+</div>
+
+<main>
+<div class="layout">
+<div class="layout-main">
+
+<!-- YIELD -->
+<div class="panel active" id="panel-yield">
+  <div class="section-title"><span class="method-badge get">GET</span> /yield/:token</div>
+  <div class="form-grid">
+    <div class="form-group"><label>Token *</label><input id="y-token" placeholder="e.g. USDC"></div>
+    <div class="form-group"><label>Action *</label><select id="y-action"><option value="lend">lend</option><option value="withdraw">withdraw</option></select></div>
+    <div class="form-group"><label>From</label><input id="y-from" placeholder="e.g. ethereum"></div>
+    <div class="form-group"><label>To</label><input id="y-to" placeholder="e.g. arbitrum"></div>
+    <div class="form-group"><label>Amount</label><input id="y-amount" placeholder="e.g. 1000"></div>
+    <div class="form-group"><label>Wallet</label><input id="y-wallet" placeholder="0x..."></div>
+  </div>
+  <div class="url-preview" id="y-url"></div>
+  <div class="actions"><button class="btn-primary" onclick="doYield()">Send Request</button></div>
+  <div id="y-resp"></div>
+</div>
+
+<!-- STRATEGIES -->
+<div class="panel" id="panel-strategies">
+  <div class="section-title"><span class="method-badge get">GET</span> /strategies</div>
+  <div class="url-preview"><span class="method get">GET</span><span class="url">https://api.deframe.io/strategies</span></div>
+  <div class="actions"><button class="btn-primary" onclick="doStrategies()">Fetch Strategies</button></div>
+  <div id="s-table"></div>
+  <div id="s-resp"></div>
+</div>
+
+<!-- STRATEGY DETAIL -->
+<div class="panel" id="panel-strategy">
+  <div class="section-title"><span class="method-badge get">GET</span> /strategies/:id</div>
+  <div class="form-grid">
+    <div class="form-group full"><label>Strategy ID *</label><input id="sd-id" placeholder="Strategy ID"></div>
+  </div>
+  <div class="url-preview" id="sd-url"></div>
+  <div class="actions"><button class="btn-primary" onclick="doStrategyDetail()">Send Request</button></div>
+  <div id="sd-resp"></div>
+</div>
+
+<!-- BYTECODE -->
+<div class="panel" id="panel-bytecode">
+  <div class="section-title"><span class="method-badge get">GET</span> /strategies/:id/bytecode</div>
+  <div class="form-grid">
+    <div class="form-group"><label>Strategy ID *</label><input id="b-id" placeholder="Strategy ID"></div>
+    <div class="form-group"><label>Action *</label><select id="b-action"><option value="lend">lend</option><option value="request-lend">request-lend</option><option value="withdraw">withdraw</option><option value="request-withdraw">request-withdraw</option></select></div>
+    <div class="form-group"><label>Wallet *</label><input id="b-wallet" placeholder="0x..."></div>
+    <div class="form-group"><label>Chain ID *</label><input id="b-chain" placeholder="e.g. 1"></div>
+    <div class="form-group"><label>Amount *</label><input id="b-amount" placeholder="e.g. 1000000"></div>
+    <div class="form-group"><label>Asset *</label><input id="b-asset" placeholder="e.g. 0x..."></div>
+    <div class="form-group"><label>Collateral Asset <span class="opt">(opt)</span></label><input id="b-collateral"></div>
+    <div class="form-group"><label>Collateral Amount <span class="opt">(opt)</span></label><input id="b-collateralAmt"></div>
+    <div class="form-group"><label>Slippage <span class="opt">(opt)</span></label><input id="b-slippage" placeholder="e.g. 0.5"></div>
+    <div class="form-group"><label>Deadline <span class="opt">(opt)</span></label><input id="b-deadline"></div>
+  </div>
+  <div class="url-preview" id="b-url"></div>
+  <div class="actions"><button class="btn-primary" onclick="doBytecode()">Send Request</button></div>
+  <div id="b-resp"></div>
+</div>
+
+<!-- WALLETS -->
+<div class="panel" id="panel-wallets">
+  <div class="section-title"><span class="method-badge get">GET</span> /wallets/:address</div>
+  <div class="form-grid">
+    <div class="form-group full"><label>Wallet Address *</label><input id="w-addr" placeholder="0x..."></div>
+  </div>
+  <div class="url-preview" id="w-url"></div>
+  <div class="actions"><button class="btn-primary" onclick="doWallets()">Send Request</button></div>
+  <div id="w-resp"></div>
+</div>
+
+<!-- SWAP QUOTE -->
+<div class="panel" id="panel-quote">
+  <div class="section-title"><span class="method-badge get">GET</span> /swap/quote</div>
+  <div class="form-grid">
+    <div class="form-group"><label>Origin Chain ID *</label><input id="q-originChain" placeholder="e.g. 1"></div>
+    <div class="form-group"><label>Token In *</label><input id="q-tokenIn" placeholder="0x..."></div>
+    <div class="form-group"><label>Amount In *</label><input id="q-amountIn" placeholder="e.g. 1000000"></div>
+    <div class="form-group"><label>Dest Chain ID *</label><input id="q-destChain" placeholder="e.g. 42161"></div>
+    <div class="form-group"><label>Token Out *</label><input id="q-tokenOut" placeholder="0x..."></div>
+    <div class="form-group"><label>Wallet Address <span class="opt">(opt)</span></label><input id="q-wallet"></div>
+    <div class="form-group"><label>Decimals In <span class="opt">(opt)</span></label><input id="q-decimals"></div>
+  </div>
+  <div class="url-preview" id="q-url"></div>
+  <div class="actions"><button class="btn-primary" onclick="doQuote()">Send Request</button></div>
+  <div id="q-resp"></div>
+</div>
+
+<!-- SWAP BYTECODE -->
+<div class="panel" id="panel-swapBytecode">
+  <div class="section-title"><span class="method-badge post">POST</span> /swap/bytecode</div>
+  <div class="form-grid">
+    <div class="form-group"><label>Destination Address *</label><input id="sb-dest" placeholder="0x..."></div>
+    <div class="form-group"><label>Wallet Address <span class="opt">(opt)</span></label><input id="sb-wallet"></div>
+    <div class="form-group"><label>Decimals In <span class="opt">(opt)</span></label><input id="sb-decimals"></div>
+    <div class="form-group full"><label>Quote JSON * <span class="opt">(paste from /swap/quote response)</span></label><textarea id="sb-quote" rows="6" placeholder='{"quote": ...}'></textarea></div>
+  </div>
+  <div class="url-preview"><span class="method post">POST</span><span class="url">https://api.deframe.io/swap/bytecode</span></div>
+  <div class="actions"><button class="btn-primary" onclick="doSwapBytecode()">Send Request</button></div>
+  <div id="sb-resp"></div>
+</div>
+
+</div><!-- layout-main -->
+
+<div class="layout-side">
+  <div class="history-panel">
+    <h3>History <button class="btn-secondary btn-small" onclick="clearHistory()">Clear</button></h3>
+    <div id="history-list"></div>
+  </div>
+</div>
+
+</div><!-- layout -->
+</main>
+
+<script>
+const BASE = 'https://api.deframe.io';
+const getKey = () => document.getElementById('apiKey').value;
+
+// Tabs
+document.getElementById('tabs').addEventListener('click', e => {
+  const tab = e.target.closest('.tab');
+  if (!tab) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  tab.classList.add('active');
+  document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+});
+
+// JSON syntax highlight
+function hl(json) {
+  if (typeof json !== 'string') json = JSON.stringify(json, null, 2);
+  return json.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"([^"\\]*(\\.[^"\\]*)*)"\s*:/g, '<span class="json-key">"$1"</span>:')
+    .replace(/"([^"\\]*(\\.[^"\\]*)*)"/g, '<span class="json-str">"$1"</span>')
+    .replace(/\b(\d+\.?\d*)\b/g, '<span class="json-num">$1</span>')
+    .replace(/\b(true|false)\b/g, '<span class="json-bool">$1</span>')
+    .replace(/\bnull\b/g, '<span class="json-null">null</span>');
+}
+
+function renderResponse(el, data, status) {
+  const ok = status >= 200 && status < 300;
+  const formatted = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  el.innerHTML = `<div class="response-wrap">
+    <div class="response-header"><span>Response</span><div style="display:flex;gap:8px;align-items:center">
+      <span class="status-badge ${ok?'ok':'err'}">${status}</span>
+      <button class="btn-secondary btn-small" onclick="copyResp(this)">Copy</button>
+    </div></div>
+    <div class="response-body">${hl(formatted)}</div></div>`;
+  el.querySelector('.response-body')._raw = formatted;
+}
+
+function renderLoading(el) {
+  el.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-top:16px;color:var(--text2)"><div class="loader"></div>Loading...</div>';
+}
+
+function renderError(el, msg) {
+  el.innerHTML = `<div class="response-wrap"><div class="response-header"><span>Error</span><span class="status-badge err">ERR</span></div><div class="response-body" style="color:var(--error)">${msg}</div></div>`;
+}
+
+function copyResp(btn) {
+  const raw = btn.closest('.response-wrap').querySelector('.response-body')._raw;
+  navigator.clipboard.writeText(raw);
+  btn.textContent = 'Copied!';
+  setTimeout(() => btn.textContent = 'Copy', 1500);
+}
+
+// History
+let history = JSON.parse(localStorage.getItem('deframe-history') || '[]');
+function addHistory(method, url, status) {
+  history.unshift({ method, url, status, time: new Date().toISOString() });
+  if (history.length > 50) history.pop();
+  localStorage.setItem('deframe-history', JSON.stringify(history));
+  renderHistory();
+}
+function clearHistory() { history = []; localStorage.removeItem('deframe-history'); renderHistory(); }
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if (!history.length) { el.innerHTML = '<div style="color:#555;font-size:12px">No requests yet</div>'; return; }
+  el.innerHTML = history.map(h => {
+    const c = h.method === 'GET' ? 'get' : 'post';
+    const t = new Date(h.time);
+    return `<div class="history-item"><span class="hi-method" style="color:var(--${c})">${h.method}</span> <span class="status-badge ${h.status<400?'ok':'err'}" style="font-size:10px">${h.status}</span><span class="hi-url">${h.url.replace(BASE,'')}</span><span class="hi-time">${t.toLocaleTimeString()}</span></div>`;
+  }).join('');
+}
+renderHistory();
+
+// API call helper
+async function api(method, path, respEl, body) {
+  const url = BASE + path;
+  renderLoading(respEl);
+  try {
+    const opts = { method, headers: { 'x-api-key': getKey(), 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const r = await fetch(url, opts);
+    const data = await r.json().catch(() => r.text());
+    renderResponse(respEl, data, r.status);
+    addHistory(method, url, r.status);
+  } catch (e) {
+    renderError(respEl, e.message);
+    addHistory(method, url, 0);
+  }
+}
+
+// URL preview helpers
+function updatePreview(id, path, method='GET') {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = `<span class="method ${method.toLowerCase()}">${method}</span><span class="url">${BASE}${path}</span>`;
+}
+
+// === Endpoint handlers ===
+
+function doYield() {
+  const t = document.getElementById('y-token').value;
+  if (!t) return alert('Token is required');
+  const ps = new URLSearchParams();
+  const a = document.getElementById('y-action').value; if(a) ps.set('action',a);
+  ['from','to','amount','wallet'].forEach(k => { const v = document.getElementById('y-'+k).value; if(v) ps.set(k,v); });
+  const qs = ps.toString();
+  api('GET', `/yield/${encodeURIComponent(t)}${qs?'?'+qs:''}`, document.getElementById('y-resp'));
+}
+// live preview
+['y-token','y-action','y-from','y-to','y-amount','y-wallet'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    const t = document.getElementById('y-token').value || ':token';
+    const ps = new URLSearchParams();
+    const a = document.getElementById('y-action').value; if(a) ps.set('action',a);
+    ['from','to','amount','wallet'].forEach(k => { const v = document.getElementById('y-'+k).value; if(v) ps.set(k,v); });
+    const qs = ps.toString();
+    updatePreview('y-url', `/yield/${t}${qs?'?'+qs:''}`);
+  });
+  document.getElementById(id).dispatchEvent(new Event('input'));
+});
+
+let strategiesData = [];
+let stratPage = 0;
+const PAGE_SIZE = 20;
+function doStrategies() {
+  const el = document.getElementById('s-resp');
+  const tbl = document.getElementById('s-table');
+  renderLoading(el);
+  tbl.innerHTML = '';
+  fetch(BASE + '/strategies', { headers: { 'x-api-key': getKey() } })
+    .then(r => { addHistory('GET', BASE+'/strategies', r.status); return r.json(); })
+    .then(data => {
+      strategiesData = Array.isArray(data) ? data : (data.data || data.strategies || [data]);
+      stratPage = 0;
+      renderStrategiesTable();
+      renderResponse(el, data, 200);
+    }).catch(e => renderError(el, e.message));
+}
+function renderStrategiesTable() {
+  const tbl = document.getElementById('s-table');
+  const start = stratPage * PAGE_SIZE;
+  const page = strategiesData.slice(start, start + PAGE_SIZE);
+  const total = strategiesData.length;
+  const pages = Math.ceil(total / PAGE_SIZE);
+  tbl.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Protocol</th><th>Asset</th><th>Network</th><th>Fee</th><th>ID</th></tr></thead><tbody>${
+    page.map(s => `<tr onclick="viewStrategy('${s.id||s._id||''}')"><td>${s.protocol||s.protocolName||'-'}</td><td>${s.assetName||s.asset||'-'}</td><td>${s.network||s.chain||'-'}</td><td>${s.fee!=null?s.fee:'-'}</td><td style="font-family:'JetBrains Mono',monospace;font-size:11px">${s.id||s._id||'-'}</td></tr>`).join('')
+  }</tbody></table></div>
+  <div class="pagination"><button class="btn-secondary btn-small" ${stratPage===0?'disabled':''} onclick="stratPage--;renderStrategiesTable()">← Prev</button><span>Page ${stratPage+1} of ${pages} (${total} items)</span><button class="btn-secondary btn-small" ${stratPage>=pages-1?'disabled':''} onclick="stratPage++;renderStrategiesTable()">Next →</button></div>`;
+}
+function viewStrategy(id) {
+  document.getElementById('sd-id').value = id;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelector('[data-tab="strategy"]').classList.add('active');
+  document.getElementById('panel-strategy').classList.add('active');
+  document.getElementById('sd-id').dispatchEvent(new Event('input'));
+  doStrategyDetail();
+}
+
+function doStrategyDetail() {
+  const id = document.getElementById('sd-id').value;
+  if (!id) return alert('Strategy ID required');
+  api('GET', `/strategies/${encodeURIComponent(id)}`, document.getElementById('sd-resp'));
+}
+document.getElementById('sd-id').addEventListener('input', () => {
+  updatePreview('sd-url', `/strategies/${document.getElementById('sd-id').value||':id'}`);
+});
+document.getElementById('sd-id').dispatchEvent(new Event('input'));
+
+function doBytecode() {
+  const id = document.getElementById('b-id').value;
+  if (!id) return alert('Strategy ID required');
+  const ps = new URLSearchParams();
+  ps.set('action', document.getElementById('b-action').value);
+  ['wallet','chainId','amount','asset'].forEach(k => {
+    const el = document.getElementById('b-'+{chainId:'chain'}[k]||'b-'+k);
+    const v = el ? el.value : '';
+    if(v) ps.set(k,v);
+  });
+  // fix: manual mapping
+  const wallet=document.getElementById('b-wallet').value; if(wallet) ps.set('wallet',wallet);
+  const chain=document.getElementById('b-chain').value; if(chain) ps.set('chainId',chain);
+  const amount=document.getElementById('b-amount').value; if(amount) ps.set('amount',amount);
+  const asset=document.getElementById('b-asset').value; if(asset) ps.set('asset',asset);
+  const ca=document.getElementById('b-collateral').value; if(ca) ps.set('collateralAsset',ca);
+  const cam=document.getElementById('b-collateralAmt').value; if(cam) ps.set('collateralAmount',cam);
+  const sl=document.getElementById('b-slippage').value; if(sl) ps.set('slippage',sl);
+  const dl=document.getElementById('b-deadline').value; if(dl) ps.set('deadline',dl);
+  api('GET', `/strategies/${encodeURIComponent(id)}/bytecode?${ps}`, document.getElementById('b-resp'));
+}
+['b-id','b-action','b-wallet','b-chain','b-amount','b-asset','b-collateral','b-collateralAmt','b-slippage','b-deadline'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    const sid = document.getElementById('b-id').value || ':id';
+    updatePreview('b-url', `/strategies/${sid}/bytecode?...`);
+  });
+});
+document.getElementById('b-id').dispatchEvent(new Event('input'));
+
+function doWallets() {
+  const addr = document.getElementById('w-addr').value;
+  if (!addr) return alert('Wallet address required');
+  api('GET', `/wallets/${encodeURIComponent(addr)}`, document.getElementById('w-resp'));
+}
+document.getElementById('w-addr').addEventListener('input', () => {
+  updatePreview('w-url', `/wallets/${document.getElementById('w-addr').value||':address'}`);
+});
+document.getElementById('w-addr').dispatchEvent(new Event('input'));
+
+function doQuote() {
+  const ps = new URLSearchParams();
+  const fields = {originChainId:'q-originChain',tokenIn:'q-tokenIn',amountIn:'q-amountIn',destinationChainId:'q-destChain',tokenOut:'q-tokenOut',walletAddress:'q-wallet',decimalsIn:'q-decimals'};
+  for (const [k,id] of Object.entries(fields)) { const v=document.getElementById(id).value; if(v) ps.set(k,v); }
+  api('GET', `/swap/quote?${ps}`, document.getElementById('q-resp'));
+}
+Object.values({a:'q-originChain',b:'q-tokenIn',c:'q-amountIn',d:'q-destChain',e:'q-tokenOut',f:'q-wallet',g:'q-decimals'}).forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    const ps = new URLSearchParams();
+    const fields = {originChainId:'q-originChain',tokenIn:'q-tokenIn',amountIn:'q-amountIn',destinationChainId:'q-destChain',tokenOut:'q-tokenOut'};
+    for (const [k,fid] of Object.entries(fields)) { const v=document.getElementById(fid).value; if(v) ps.set(k,v); }
+    updatePreview('q-url', `/swap/quote?${ps}`);
+  });
+});
+document.getElementById('q-originChain').dispatchEvent(new Event('input'));
+
+function doSwapBytecode() {
+  const dest = document.getElementById('sb-dest').value;
+  if (!dest) return alert('Destination address required');
+  let quote;
+  try { quote = JSON.parse(document.getElementById('sb-quote').value); } catch { return alert('Invalid quote JSON'); }
+  const body = { destinationAddress: dest, quote };
+  const w = document.getElementById('sb-wallet').value; if(w) body.walletAddress = w;
+  const d = document.getElementById('sb-decimals').value; if(d) body.decimalsIn = Number(d);
+  api('POST', '/swap/bytecode', document.getElementById('sb-resp'), body);
+}
+</script>
+</body>
+</html>
